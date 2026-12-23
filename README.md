@@ -63,6 +63,5 @@ Rscript Main.R
 |---|---|
 | `Main.R` | Целият код на изследването |
 | `Documentation.pdf` | Подробна документация |
-| `Documentation.typ` | Изходен код на документацията на Typst |
 | `Data`, `Data.zip` | Данните и оригиналният им архив |
 | `Figures` | Графики |
