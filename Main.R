@@ -10,7 +10,7 @@ for (package in PACKAGES) {
 
 DATA_FILE   = "Data/Data_000.csv"
 FIGURES     = "Figures"
-RESULTS     = "Results"
+RESULTS     = c(csv = "Results/Results_001", json = "Results/Results_002")
 
 ALPHA       = 0.05
 DPI         = 150
@@ -18,7 +18,7 @@ WIDTH       = 10
 BLUE        = rgb(0.27, 0.51, 0.71, 0.3)
 
 dir.create(FIGURES, showWarnings = FALSE)
-dir.create(RESULTS, showWarnings = FALSE)
+for (folder in RESULTS) dir.create(folder, showWarnings = FALSE, recursive = TRUE)
 
 SAVE_PLOT <- function(name, height, layout, expr) {
     png(file.path(FIGURES, paste0(name, ".png")),
@@ -30,7 +30,7 @@ SAVE_PLOT <- function(name, height, layout, expr) {
 }
 
 SAVE_TABLE <- function(table, name) {
-    write.csv(table, file.path(RESULTS, paste0(name, ".csv")))
+    write.csv(table, file.path(RESULTS["csv"], paste0(name, ".csv")))
 }
 
 SAVE_VALUES <- function(values, name) {
@@ -39,7 +39,7 @@ SAVE_VALUES <- function(values, name) {
     }))
 
     writeLines(c("{", paste(items, collapse = ",\n"), "}"),
-               file.path(RESULTS, paste0(name, ".json")))
+               file.path(RESULTS["json"], paste0(name, ".json")))
 }
 
 SEED = 2024
@@ -55,7 +55,7 @@ cleaning <- list(rows       = nrow(homes),
                  resold     = sum(duplicated(homes$id)))
 
 print(unlist(cleaning))
-SAVE_VALUES(cleaning, "cleaning")
+SAVE_VALUES(cleaning, "Results_001")
 
 homes$price     <- homes$price / 1000
 homes$living    <- homes$sqft_living
@@ -92,8 +92,8 @@ variation <- t(sapply(homes[CONTINUOUS], function(x) {
 
 print(round(center, 3)); print(round(variation, 3))
 
-SAVE_TABLE(center,    "center")
-SAVE_TABLE(variation, "variation")
+SAVE_TABLE(center,    "Results_001")
+SAVE_TABLE(variation, "Results_002")
 
 SAVE_PLOT("Images_001", 7.6, c(3, 4), {
     for (v in CONTINUOUS) {
@@ -123,14 +123,14 @@ normality <- t(sapply(homes[CONTINUOUS], function(x) {
 }))
 
 print(normality)
-SAVE_TABLE(normality, "normality")
+SAVE_TABLE(normality, "Results_003")
 
 categories <- data.frame(Count = as.vector(table(homes$condition)),
                          Share = as.vector(prop.table(table(homes$condition))),
                          row.names = levels(homes$condition))
 
 print(categories)
-SAVE_TABLE(categories, "categories")
+SAVE_TABLE(categories, "Results_004")
 
 SAVE_PLOT("Images_002", 2.8, c(1, 1), {
     barplot(prop.table(table(homes$condition)), horiz = TRUE, las = 1,
@@ -150,10 +150,10 @@ groups.mad    <- GROUPS(mad)
 
 print(groups.mean); print(groups.median); print(groups.sd); print(groups.mad)
 
-SAVE_TABLE(groups.mean,   "groups_mean")
-SAVE_TABLE(groups.median, "groups_median")
-SAVE_TABLE(groups.sd,     "groups_sd")
-SAVE_TABLE(groups.mad,    "groups_mad")
+SAVE_TABLE(groups.mean,   "Results_005")
+SAVE_TABLE(groups.median, "Results_006")
+SAVE_TABLE(groups.sd,     "Results_007")
+SAVE_TABLE(groups.mad,    "Results_008")
 
 
 
@@ -187,7 +187,7 @@ correlations <- t(sapply(NUMERIC, function(v) {
 }))
 
 print(round(correlations, 4))
-SAVE_TABLE(correlations, "correlations")
+SAVE_TABLE(correlations, "Results_009")
 
 SAVE_PLOT("Images_005", 3.8, c(1, 3), {
     for (v in NUMERIC) {
@@ -205,7 +205,7 @@ SAVE_PLOT("Images_005", 3.8, c(1, 3), {
 cor.matrix <- cor(homes[CONTINUOUS])
 
 print(round(cor.matrix, 3))
-SAVE_TABLE(cor.matrix, "correlation_matrix")
+SAVE_TABLE(cor.matrix, "Results_010")
 
 SAVE_PLOT("Images_006", 4.2, c(1, 1), {
     corrplot(corr = cor.matrix, method = "circle", addCoef.col = "black",
@@ -227,7 +227,7 @@ checks <- c(sapply(split(homes$price, homes$basement),
 
 print(checks)
 SAVE_TABLE(data.frame(Count   = c(table(homes$basement), table(homes$condition)),
-                      p.value = checks), "checks")
+                      p.value = checks), "Results_011")
 
 H1 <- wilcox.test(x = homes$price, alternative = "two.sided", mu = MU)
 H2 <- wilcox.test(price ~ basement, data = homes, alternative = "two.sided")
@@ -249,7 +249,7 @@ hypotheses <- data.frame(
     row.names = c("H1", "H2", "H3"))
 
 print(hypotheses)
-SAVE_TABLE(hypotheses, "hypotheses")
+SAVE_TABLE(hypotheses, "Results_012")
 
 basement.groups <- data.frame(
     Count  = as.vector(table(homes$basement)),
@@ -259,7 +259,7 @@ basement.groups <- data.frame(
     row.names = levels(homes$basement))
 
 print(basement.groups)
-SAVE_TABLE(basement.groups, "basement_groups")
+SAVE_TABLE(basement.groups, "Results_013")
 
 SAVE_VALUES(list(mu        = MU,
                  mean      = mean(homes$price),
@@ -270,16 +270,16 @@ SAVE_VALUES(list(mu        = MU,
                  z.crit    = qnorm(1 - ALPHA / 2),
                  chi.df    = unname(H3$parameter),
                  chi.value = unname(H3$statistic),
-                 chi.crit  = qchisq(1 - ALPHA, H3$parameter)), "tests")
+                 chi.crit  = qchisq(1 - ALPHA, H3$parameter)), "Results_002")
 
 pairs <- pairwise.wilcox.test(homes$price, homes$condition,
                               p.adjust.method = "holm")
 
 print(pairs)
-SAVE_TABLE(pairs$p.value, "pairs")
+SAVE_TABLE(pairs$p.value, "Results_014")
 
 SAVE_VALUES(list(count    = sum(!is.na(pairs$p.value)),
-                 rejected = sum(pairs$p.value < ALPHA, na.rm = TRUE)), "pairs_summary")
+                 rejected = sum(pairs$p.value < ALPHA, na.rm = TRUE)), "Results_003")
 
 
 
@@ -310,7 +310,7 @@ estimates <- data.frame(
     SD        = sapply(NUMERIC, function(v) sd(homes[[v]])))
 
 print(estimates)
-SAVE_TABLE(estimates, "estimates")
+SAVE_TABLE(estimates, "Results_015")
 
 comparison <- data.frame(
     Variable  = estimates$Variable,
@@ -326,7 +326,7 @@ BEST                <- MODELS[[BEST_NAME]]
 comparison$Selected <- names(MODELS) == BEST_NAME
 
 print(comparison)
-SAVE_TABLE(comparison, "comparison")
+SAVE_TABLE(comparison, "Results_016")
 
 homes$predicted <- fitted(BEST)
 homes$error     <- residuals(BEST)
@@ -350,16 +350,16 @@ errors.water     <- ERRORS(factor(homes$waterfront, labels = c("No", "Yes")))
 
 print(errors.living); print(errors.condition); print(errors.water)
 
-SAVE_TABLE(errors.living,    "errors_living")
-SAVE_TABLE(errors.condition, "errors_condition")
-SAVE_TABLE(errors.water,     "errors_waterfront")
+SAVE_TABLE(errors.living,    "Results_017")
+SAVE_TABLE(errors.condition, "Results_018")
+SAVE_TABLE(errors.water,     "Results_019")
 
 SHOWN   = c("living", "living15", "lot", "condition", "waterfront",
             "price", "predicted")
 largest <- homes[order(-abs(homes$error))[1:8], c(SHOWN, "error")]
 
 print(largest)
-SAVE_TABLE(largest, "largest_errors")
+SAVE_TABLE(largest, "Results_020")
 
 SAVE_PLOT("Images_007", 3.8, c(1, 2), {
     plot(homes$predicted, homes$price, pch = 20, cex = 0.4, col = BLUE,
@@ -375,7 +375,7 @@ SAVE_PLOT("Images_007", 3.8, c(1, 2), {
 SAVE_VALUES(list(best   = BEST_NAME,
                  rmse   = sqrt(mean(homes$error^2)),
                  mae    = mean(abs(homes$error)),
-                 within = mean(abs(homes$error) <= 100)), "selection")
+                 within = mean(abs(homes$error) <= 100)), "Results_004")
 
 BASE       <- lm(price ~ 1, data = homes)
 base.error <- residuals(BASE)
@@ -390,10 +390,10 @@ ACCURACY <- function(error) {
 accuracy <- rbind(base = ACCURACY(base.error), best = ACCURACY(homes$error))
 
 print(accuracy)
-SAVE_TABLE(accuracy, "accuracy")
+SAVE_TABLE(accuracy, "Results_021")
 
 SAVE_VALUES(list(gain = 1 - accuracy["best", "MAE"] / accuracy["base", "MAE"]),
-            "accuracy_summary")
+            "Results_005")
 
 LIVING_VALUES = c(1000, 2000, 3000, 4000)
 
@@ -409,12 +409,12 @@ predictions <- data.frame(Fit        = confidence[, "fit"],
                           row.names  = LIVING_VALUES)
 
 print(predictions)
-SAVE_TABLE(predictions, "predictions")
+SAVE_TABLE(predictions, "Results_022")
 
 own <- predict(BEST, homes, interval = "prediction", level = 1 - ALPHA)
 
 SAVE_VALUES(list(coverage = mean(homes$price >= own[, "lwr"] &
-                                 homes$price <= own[, "upr"])), "prediction")
+                                 homes$price <= own[, "upr"])), "Results_006")
 
 index  <- sample(nrow(homes), nrow(homes) %/% 2)
 first  <- homes[index, ]
@@ -441,7 +441,7 @@ halves <- data.frame(
     row.names = c("all", "first", "second"))
 
 print(halves)
-SAVE_TABLE(halves, "halves")
+SAVE_TABLE(halves, "Results_023")
 
 
 
@@ -460,7 +460,7 @@ diagnostics <- t(sapply(MODELS, function(m) {
 }))
 
 print(round(diagnostics, 4))
-SAVE_TABLE(diagnostics, "diagnostics")
+SAVE_TABLE(diagnostics, "Results_024")
 
 shuffled <- homes[sample(nrow(homes)), ]
 
@@ -473,7 +473,7 @@ order.check <- t(sapply(MODELS, function(m) {
 }))
 
 print(round(order.check, 4))
-SAVE_TABLE(order.check, "order_check")
+SAVE_TABLE(order.check, "Results_025")
 
 K = qnorm(1 - ALPHA / 2)
 
@@ -509,7 +509,7 @@ linearity <- data.frame(Living = as.vector(tapply(homes$living, homes$decile, me
                         row.names = 1:10)
 
 print(linearity)
-SAVE_TABLE(linearity, "linearity")
+SAVE_TABLE(linearity, "Results_026")
 
 SAVE_PLOT("Images_009", 3.8, c(1, 2), {
     plot(linearity$Living, linearity$Price, pch = 20, cex = 1.6, col = "steelblue",
@@ -537,4 +537,4 @@ flows   <- table(Real      = cut(homes$price, BREAKS,
                                  labels = LEVELS, right = FALSE))
 
 print(flows)
-SAVE_TABLE(as.data.frame(flows), "flows")
+SAVE_TABLE(as.data.frame(flows), "Results_027")
